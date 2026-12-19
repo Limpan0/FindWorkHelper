@@ -123,11 +123,14 @@ function createCard(application, handlers) {
   }
   if (application.notes) card.append(createElement("p", "notes", application.notes));
 
+  const removeButton = createCardButton("Ta bort", application, () => handlers.onRemove(application.id));
+  removeButton.classList.add("remove");
+
   const actions = createElement("div", "card-actions");
   actions.append(
     createMoveMenu(application, handlers.onMove),
     createCardButton("Ändra", application, () => handlers.onEdit(application.id)),
-    createCardButton("Ta bort", application, () => handlers.onRemove(application.id))
+    removeButton
   );
   card.append(actions);
 

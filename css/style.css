@@ -111,6 +111,15 @@ button.quiet:hover {
   background: var(--color-accent-light);
 }
 
+button.remove {
+  color: var(--color-error);
+}
+
+button.remove:hover {
+  border-color: var(--color-error);
+  background: var(--color-error-light);
+}
+
 /* Fingrar behöver större ytor än en muspekare */
 @media (pointer: coarse) {
   button,
