@@ -3,17 +3,22 @@
 
 import { focusCard, renderBoard } from "./board.js";
 import {
+  STORAGE_KEY,
   addApplication,
   load,
   moveApplication,
+  parse,
   removeApplication,
   save,
+  serialize,
+  toDateString,
   updateApplication,
   validate,
 } from "./store.js";
 
 const board = document.querySelector("#board");
 const newButton = document.querySelector("#new-button");
+const importFile = document.querySelector("#import-file");
 const message = document.querySelector("#message");
 const messageText = document.querySelector("#message-text");
 const dialog = document.querySelector("#form-dialog");
@@ -33,6 +38,14 @@ function start() {
   document.querySelector("#cancel-button").addEventListener("click", () => dialog.close());
   document.querySelector("#message-close").addEventListener("click", () => {
     message.hidden = true;
+  });
+  document.querySelector("#export-button").addEventListener("click", exportApplications);
+  document.querySelector("#import-button").addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", importApplications);
+
+  // Händelsen kommer bara när en annan flik har ändrat lagringen. key är null om allt rensades.
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) loadApplications();
   });
 
   loadApplications();
@@ -121,6 +134,12 @@ function submitForm(event) {
     return;
   }
 
+  if (editingId && !findApplication(editingId)) {
+    formMessage.textContent =
+      "Ansökan har tagits bort i en annan flik. Kopiera din text och lägg in den som en ny ansökan om du vill ha den kvar.";
+    return;
+  }
+
   dialog.close();
   if (editingId) {
     commit(updateApplication(applications, editingId, fields));
@@ -135,6 +154,34 @@ function showErrors(errors) {
     document.querySelector(`#${name}-error`).textContent = errors[name] ?? "";
     form.elements[name].setAttribute("aria-invalid", name in errors);
   }
+}
+
+function exportApplications() {
+  const file = new Blob([serialize(applications)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = `jobbjakt-${toDateString(new Date())}.json`;
+  link.click();
+  // Vänta lite, så att nedladdningen hinner starta innan adressen slutar fungera.
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function importApplications() {
+  const [file] = importFile.files;
+  if (!file) return;
+
+  let imported;
+  try {
+    imported = parse(await file.text());
+  } catch {
+    showMessage("Filen gick inte att importera. Välj en fil som är exporterad från Jobbjakt. Dina ansökningar är oförändrade.");
+    return;
+  } finally {
+    importFile.value = ""; // så att samma fil går att välja igen
+  }
+
+  const question = `Antal ansökningar nu: ${applications.length}. Efter importen: ${imported.length}. Allt på tavlan ersätts. Vill du fortsätta?`;
+  if (confirm(question)) commit(imported);
 }
 
 function showMessage(text) {
