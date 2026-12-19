@@ -27,11 +27,12 @@
 
     <dialog id="form-dialog" aria-labelledby="form-title">
       <form id="form" novalidate>
+        <button type="button" id="close-button" class="close-button" aria-label="Stäng">✕</button>
         <h2 id="form-title">Ny ansökan</h2>
         <p id="form-message" class="error" role="alert"></p>
 
         <label for="company">Företag</label>
-        <input id="company" name="company" required aria-describedby="company-error">
+        <input id="company" name="company" required autofocus aria-describedby="company-error">
         <p id="company-error" class="error"></p>
 
         <label for="role">Roll</label>

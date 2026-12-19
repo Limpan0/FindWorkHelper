@@ -39,6 +39,7 @@ function start() {
   newButton.addEventListener("click", () => openForm());
   form.addEventListener("submit", submitForm);
   document.querySelector("#cancel-button").addEventListener("click", () => dialog.close());
+  document.querySelector("#close-button").addEventListener("click", () => dialog.close());
   document.querySelector("#message-close").addEventListener("click", () => {
     message.hidden = true;
   });

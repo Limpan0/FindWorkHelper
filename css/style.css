@@ -245,6 +245,16 @@ form h2 {
   font-size: 1.25rem;
 }
 
+.close-button {
+  position: absolute;
+  top: var(--space-m);
+  right: var(--space-m);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-color: transparent;
+}
+
 form label {
   margin-top: var(--space-m);
   font-weight: 600;
