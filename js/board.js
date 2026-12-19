@@ -13,6 +13,8 @@ export const STATUS_LABELS = {
 // En egen typ gör att kolumnerna bara reagerar på kort, inte på filer eller text som dras in.
 const CARD_TYPE = "application/x-findworkhelper-id";
 
+let dragged = null; // { card, x, y }: kortet som dras och var på sidan man tog tag i det
+
 // handlers = { onAdd(), onMove(id, status), onEdit(id), onRemove(id) }
 export function renderBoard(container, applications, handlers) {
   const columns = STATUSES.map((status) => {
@@ -99,6 +101,12 @@ function acceptDroppedCards(column, onMove) {
     if (!isCard(event)) return;
     event.preventDefault();
     column.classList.remove("drag-over");
+    if (dragged && !column.contains(dragged.card)) {
+      // Lägg kortet vid pekaren, så att det glider till sin plats därifrån.
+      const x = event.pageX - dragged.x;
+      const y = event.pageY - dragged.y;
+      dragged.card.style.transform = `translate(${x}px, ${y}px)`;
+    }
     onMove(event.dataTransfer.getData(CARD_TYPE), column.dataset.status);
   });
 }
@@ -110,6 +118,13 @@ function createCard(application, handlers) {
   card.addEventListener("dragstart", (event) => {
     event.dataTransfer.setData(CARD_TYPE, application.id);
     event.dataTransfer.effectAllowed = "move";
+    dragged = { card, x: event.pageX, y: event.pageY };
+    // Vänta en bild, annars tonas även bilden av kortet som följer med pekaren.
+    requestAnimationFrame(() => card.classList.add("dragging"));
+  });
+  card.addEventListener("dragend", () => {
+    dragged = null;
+    card.classList.remove("dragging");
   });
 
   card.append(createElement("h3", "", application.company));

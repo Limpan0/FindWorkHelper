@@ -35,7 +35,8 @@ npm test
 | --- | --- |
 | `js/store.js` | Regler, validering och lagring. Rör aldrig sidan, så den går att testa i Node. |
 | `js/board.js` | Ritar tavlan och sköter drag-and-drop. |
-| `js/main.js` | Formulär, import och export. Kopplar ihop de andra två. |
+| `js/motion.js` | Låter korten glida till sin nya plats. |
+| `js/main.js` | Formulär, import och export. Kopplar ihop de andra filerna. |
 
 Varje ändring går samma väg: uppdatera listan, spara, rita om hela tavlan. Det är mer arbete för webbläsaren än att bara ändra ett kort, men det märks inte med några hundra ansökningar och skärmen visar alltid det som finns i datan.
 

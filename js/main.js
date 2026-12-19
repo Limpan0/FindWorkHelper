@@ -9,6 +9,7 @@ import {
   renderBoard,
   renderColumnNav,
 } from "./board.js";
+import { rememberCards } from "./motion.js";
 import {
   STORAGE_KEY,
   addApplication,
@@ -134,7 +135,9 @@ function commit(nextApplications) {
   applications = nextApplications;
   hideNotice();
   const saved = save(applications, storage);
+  const animateCards = rememberCards(board);
   render();
+  requestAnimationFrame(animateCards); // precis innan nästa bild, när sidan också har rullat klart
   if (!saved) {
     showMessage("Ändringen kunde inte sparas. Exportera dina ansökningar så att du inte förlorar dem.");
   }
