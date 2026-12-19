@@ -6,6 +6,7 @@ export const STATUSES = ["todo", "applied", "interview", "closed"];
 export const STORAGE_KEY = "jobbjakt";
 export const BACKUP_KEY = "jobbjakt-backup";
 export const EXPORT_KEY = "jobbjakt-exported";
+export const INTRO_KEY = "jobbjakt-intro";
 const DATA_VERSION = 1;
 const REMIND_AFTER_DAYS = 14;
 
@@ -142,6 +143,23 @@ export function needsExportReminder(applications, storage, now = new Date()) {
   const since = exportedAt || Math.min(...times);
   const days = (now - since) / (24 * 60 * 60 * 1000);
   return days >= REMIND_AFTER_DAYS;
+}
+
+// Den som redan har sparade ansökningar behöver inget intro, även om det aldrig har visats.
+export function isFirstVisit(storage) {
+  try {
+    return storage.getItem(STORAGE_KEY) === null && storage.getItem(INTRO_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+export function saveIntroSeen(storage) {
+  try {
+    storage.setItem(INTRO_KEY, "seen");
+  } catch {
+    // Då visas introt en gång till, vilket inte gör något.
+  }
 }
 
 // Dagens datum som ÅÅÅÅ-MM-DD i lokal tid. toISOString() ger UTC och kan bli fel dag nära midnatt.

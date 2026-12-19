@@ -52,6 +52,32 @@
       </div>
     </div>
 
+    <!-- Visas bara vid första besöket. -->
+    <dialog id="intro-dialog" aria-labelledby="intro-title">
+      <form method="dialog">
+        <!-- Fokus på rubriken gör att rutan börjar överst, även när den måste rullas på en liten skärm. -->
+        <h2 id="intro-title" tabindex="-1" autofocus>Välkommen till FindWorkHelper</h2>
+        <ol class="intro-steps">
+          <li>
+            <h3>Lägg till ett jobb</h3>
+            <p>Klicka på <strong>+ Ny ansökan</strong>, fyll i företag och roll och klicka på <strong>Spara</strong>.</p>
+          </li>
+          <li>
+            <h3>Exportera ibland</h3>
+            <p>Korten finns bara i den här webbläsaren. Klicka på <strong>Exportera</strong> för att spara en kopia som fil.</p>
+          </li>
+          <li>
+            <h3>Importera för att få tillbaka dem</h3>
+            <p>Klicka på <strong>Importera</strong> och välj filen, till exempel på en ny dator. Den ersätter allt på tavlan.</p>
+          </li>
+        </ol>
+        <div class="form-actions">
+          <button value="close">Titta runt</button>
+          <button value="add" class="primary">Lägg till ett kort</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="form-dialog" aria-labelledby="form-title">
       <form id="form" novalidate>
         <button type="button" id="close-button" class="close-button" aria-label="Stäng">✕</button>

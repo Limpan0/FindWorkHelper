@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addApplication,
+  isFirstVisit,
   load,
   moveApplication,
   needsExportReminder,
@@ -9,6 +10,7 @@ import {
   removeApplication,
   save,
   saveExportDate,
+  saveIntroSeen,
   updateApplication,
   validate,
 } from "../js/store.js";
@@ -138,4 +140,15 @@ test("ingen påminnelse för tom tavla eller blockerad lagring", () => {
   assert.equal(needsExportReminder([], fakeStorage(), now), false);
   assert.equal(needsExportReminder(add([]), brokenStorage, new Date(2027, 5, 1)), false);
   saveExportDate(brokenStorage, now); // ska inte krascha
+});
+
+test("första besöket är när varken kort eller intro är sparat", () => {
+  const storage = fakeStorage();
+  assert.equal(isFirstVisit(storage), true);
+  saveIntroSeen(storage);
+  assert.equal(isFirstVisit(storage), false);
+
+  assert.equal(isFirstVisit(fakeStorage({ jobbjakt: "{trasig" })), false);
+  assert.equal(isFirstVisit(brokenStorage), false);
+  saveIntroSeen(brokenStorage); // ska inte krascha
 });

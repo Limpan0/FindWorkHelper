@@ -13,6 +13,7 @@ import { rememberCards } from "./motion.js";
 import {
   STORAGE_KEY,
   addApplication,
+  isFirstVisit,
   load,
   moveApplication,
   needsExportReminder,
@@ -20,6 +21,7 @@ import {
   removeApplication,
   save,
   saveExportDate,
+  saveIntroSeen,
   serialize,
   toDateString,
   updateApplication,
@@ -37,6 +39,7 @@ const notice = document.querySelector("#notice");
 const noticeText = document.querySelector("#notice-text");
 const undoButton = document.querySelector("#undo-button");
 const reminder = document.querySelector("#reminder");
+const introDialog = document.querySelector("#intro-dialog");
 const dialog = document.querySelector("#form-dialog");
 const form = document.querySelector("#form");
 const formTitle = document.querySelector("#form-title");
@@ -76,6 +79,7 @@ function start() {
   document.querySelector("#notice-close").addEventListener("click", hideNotice);
   document.querySelector("#reminder-export").addEventListener("click", exportApplications);
   document.querySelector("#reminder-close").addEventListener("click", hideReminder);
+  introDialog.addEventListener("close", finishIntro);
   window.addEventListener("resize", keepFocusVisible);
   document.querySelector("#export-button").addEventListener("click", exportApplications);
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
@@ -98,6 +102,13 @@ function start() {
 
   loadApplications();
   if (needsExportReminder(applications, storage)) showReminder();
+  if (isFirstVisit(storage)) introDialog.showModal();
+}
+
+// Körs hur introt än stängs. returnValue är värdet på knappen man klickade på, och tomt för Escape.
+function finishIntro() {
+  saveIntroSeen(storage);
+  if (introDialog.returnValue === "add") openForm();
 }
 
 // Webbläsaren kan blockera localStorage helt. Då fungerar tavlan ändå, men ingenting sparas.
