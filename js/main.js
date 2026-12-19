@@ -1,7 +1,14 @@
 // Kopplar ihop datan (store.js) med tavlan (board.js).
 // Varje ändring går samma väg: ändra datan, spara, rita om.
 
-import { STATUS_LABELS, closeMoveMenu, focusCard, renderBoard } from "./board.js";
+import {
+  STATUS_LABELS,
+  closeMoveMenu,
+  focusCard,
+  focusColumn,
+  renderBoard,
+  renderColumnNav,
+} from "./board.js";
 import {
   STORAGE_KEY,
   addApplication,
@@ -17,38 +24,50 @@ import {
 } from "./store.js";
 
 const board = document.querySelector("#board");
+const topBar = document.querySelector("#top-bar");
+const columnNav = document.querySelector("#column-nav");
 const newButton = document.querySelector("#new-button");
 const importFile = document.querySelector("#import-file");
 const message = document.querySelector("#message");
 const messageText = document.querySelector("#message-text");
-const undoBox = document.querySelector("#undo");
-const undoText = document.querySelector("#undo-text");
+const notice = document.querySelector("#notice");
+const noticeText = document.querySelector("#notice-text");
+const undoButton = document.querySelector("#undo-button");
 const dialog = document.querySelector("#form-dialog");
 const form = document.querySelector("#form");
 const formTitle = document.querySelector("#form-title");
 const formMessage = document.querySelector("#form-message");
 const confirmDialog = document.querySelector("#confirm-dialog");
 const confirmText = document.querySelector("#confirm-text");
+const confirmNo = document.querySelector("#confirm-no");
 const confirmYes = document.querySelector("#confirm-yes");
 
 let storage = getStorage();
 let applications = [];
-let lastMove = null; // { id, before }: senaste flytten och listan som den såg ut innan
+let undoList = null; // listan som den såg ut före den senaste ändringen, om den går att ångra
+let undoId = null; // kortet som ändrades
 let editingId = null; // null betyder att formuläret skapar en ny ansökan
+let savedForm = ""; // formulärets innehåll när det öppnades
 
 start();
 
 function start() {
   newButton.addEventListener("click", () => openForm());
   form.addEventListener("submit", submitForm);
-  document.querySelector("#cancel-button").addEventListener("click", () => dialog.close());
-  document.querySelector("#close-button").addEventListener("click", () => dialog.close());
+  document.querySelector("#cancel-button").addEventListener("click", closeForm);
+  document.querySelector("#close-button").addEventListener("click", closeForm);
+  // Escape stänger annars formuläret direkt. Webbläsaren låter oss bara stoppa det ibland via cancel,
+  // så tangenten fångas först. cancel behövs ändå, för bakåtgesten på Android.
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") confirmClose(event);
+  });
+  dialog.addEventListener("cancel", confirmClose);
   document.querySelector("#message-close").addEventListener("click", () => {
     message.hidden = true;
     keepFocusVisible();
   });
-  document.querySelector("#undo-button").addEventListener("click", undoMove);
-  document.querySelector("#undo-close").addEventListener("click", hideUndo);
+  undoButton.addEventListener("click", undoChange);
+  document.querySelector("#notice-close").addEventListener("click", hideNotice);
   window.addEventListener("resize", keepFocusVisible);
   document.querySelector("#export-button").addEventListener("click", exportApplications);
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
@@ -84,7 +103,7 @@ function getStorage() {
 function loadApplications() {
   const result = load(storage);
   applications = result.applications;
-  hideUndo();
+  hideNotice();
   render();
 
   if (result.problem === "corrupt") {
@@ -107,12 +126,13 @@ function loadApplications() {
 
 function render() {
   renderBoard(board, applications, { onAdd: () => openForm(), onMove: moveCard, onEdit: openForm, onRemove: removeCard });
+  renderColumnNav(columnNav, applications);
 }
 
 // Alla ändringar av datan går genom den här funktionen. Returnerar om det gick att spara.
 function commit(nextApplications) {
   applications = nextApplications;
-  hideUndo();
+  hideNotice();
   const saved = save(applications, storage);
   render();
   if (!saved) {
@@ -127,40 +147,54 @@ function moveCard(id, status) {
   if (after === before) return; // kortet släpptes i samma kolumn
 
   const saved = commit(after);
-  if (saved) showUndo(id, before);
+  if (saved) {
+    const { company, date } = findApplication(id);
+    const oldDate = before.find((application) => application.id === id).date;
+    const dateText = date === oldDate ? "" : ` Datum satt till ${date}.`;
+    showNotice(`${company} flyttad till ${STATUS_LABELS[status]}.${dateText}`, before, id);
+  }
   focusCard(board, id);
 }
 
-// Hela listan från före flytten läggs tillbaka, så att även plats, datum och historik återställs.
-// Det är säkert eftersom varje annan ändring tar bort möjligheten att ångra.
-function undoMove() {
-  const { id, before } = lastMove;
-  commit(before);
+// Hela listan från före ändringen läggs tillbaka, så att även plats, datum och historik återställs.
+// Det är säkert eftersom nästa ändring alltid tar bort möjligheten att ångra.
+function undoChange() {
+  const id = undoId;
+  commit(undoList);
   focusCard(board, id);
 }
 
-function showUndo(id, before) {
-  lastMove = { id, before };
-  const { company, status, date } = findApplication(id);
-  const oldDate = before.find((application) => application.id === id).date;
-
-  undoText.textContent = `${company} flyttad till ${STATUS_LABELS[status]}.`;
-  if (date !== oldDate) undoText.textContent += ` Datum satt till ${date}.`;
-  undoBox.hidden = false;
+// Berättar vad som hände. Skickas listan från före ändringen med går det att ångra.
+function showNotice(text, before = null, id = null) {
+  undoList = before;
+  undoId = id;
+  noticeText.textContent = text;
+  undoButton.hidden = before === null;
+  notice.hidden = false;
   keepFocusVisible();
 }
 
-function hideUndo() {
-  lastMove = null;
-  undoBox.hidden = true;
+function hideNotice() {
+  undoList = null;
+  notice.hidden = true;
   keepFocusVisible();
 }
 
 async function removeCard(id) {
-  const { company, role } = findApplication(id);
+  const { company, role, status } = findApplication(id);
   if (!(await askUser(`Ta bort ansökan till ${company} (${role})?`, "Ta bort"))) return;
-  commit(removeApplication(applications, id));
-  newButton.focus();
+
+  const before = applications;
+  const inColumn = before.filter((application) => application.status === status);
+  const index = inColumn.findIndex((application) => application.id === id);
+  const neighbor = inColumn[index + 1] ?? inColumn[index - 1];
+
+  const saved = commit(removeApplication(before, id));
+  if (saved) showNotice(`${company} borttagen.`, before, id);
+
+  // Stanna kvar på samma ställe på tavlan när kortet försvinner.
+  if (neighbor) focusCard(board, neighbor.id);
+  else focusColumn(board, status);
 }
 
 function openForm(id = null) {
@@ -176,7 +210,24 @@ function openForm(id = null) {
       form.elements[name].value = application[name];
     }
   }
+  savedForm = readForm();
   dialog.showModal();
+}
+
+function confirmClose(event) {
+  event.preventDefault();
+  closeForm();
+}
+
+// Stänger formuläret, men frågar först om något är ändrat.
+async function closeForm() {
+  const isChanged = readForm() !== savedForm;
+  if (isChanged && !(await askUser("Kasta det du har skrivit?", "Kasta", "Fortsätt skriva"))) return;
+  dialog.close();
+}
+
+function readForm() {
+  return JSON.stringify(Object.fromEntries(new FormData(form)));
 }
 
 function submitForm(event) {
@@ -202,10 +253,14 @@ function submitForm(event) {
 
   dialog.close();
   if (editingId) {
-    commit(updateApplication(applications, editingId, fields));
+    const saved = commit(updateApplication(applications, editingId, fields));
+    if (saved) showNotice(`${fields.company.trim()} sparad.`);
     focusCard(board, editingId);
   } else {
-    commit(addApplication(applications, fields));
+    const saved = commit(addApplication(applications, fields));
+    const [added] = applications; // en ny ansökan läggs alltid först
+    if (saved) showNotice(`${added.company} tillagd i ${STATUS_LABELS[added.status]}.`);
+    focusCard(board, added.id);
   }
 }
 
@@ -248,20 +303,25 @@ async function importApplications() {
     if (!(await askUser(question, "Ersätt allt"))) return;
   } while (applications.length !== count);
 
-  commit(imported);
+  const before = applications;
+  const saved = commit(imported);
+  if (saved) showNotice(`Importen är klar. Antal ansökningar: ${imported.length}.`, before);
 }
 
 // Visar en fråga och väntar på svaret. Webbläsarens confirm() pausar hela sidan, och då missar
 // tavlan ändringar från andra fönster och kan skriva över dem. En <dialog> pausar ingenting.
-function askUser(question, yesLabel) {
+function askUser(question, yesLabel, noLabel = "Avbryt") {
   confirmText.textContent = question;
   confirmYes.textContent = yesLabel;
+  confirmNo.textContent = noLabel;
   confirmDialog.returnValue = ""; // Escape lämnar värdet tomt, vilket räknas som nej
   confirmDialog.showModal();
 
   return new Promise((resolve) => {
-    const answer = () => resolve(confirmDialog.returnValue === "yes");
-    confirmDialog.addEventListener("close", answer, { once: true });
+    confirmDialog.onclose = () => {
+      if (confirmDialog.open) return; // en sen händelse från förra frågan
+      resolve(confirmDialog.returnValue === "yes");
+    };
   });
 }
 
@@ -276,8 +336,8 @@ function showMessage(text) {
 function keepFocusVisible() {
   const { style } = document.documentElement;
   const margin = 24;
-  style.scrollPaddingTop = message.hidden ? "" : `${message.offsetHeight + margin}px`;
-  style.scrollPaddingBottom = undoBox.hidden ? "" : `${undoBox.offsetHeight + margin}px`;
+  style.scrollPaddingTop = `${topBar.offsetHeight + margin}px`;
+  style.scrollPaddingBottom = `${notice.offsetHeight + margin}px`; // höjden är 0 när rutan är dold
 }
 
 function findApplication(id) {

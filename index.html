@@ -18,22 +18,26 @@
       </div>
     </header>
 
-    <!-- role="status" ligger på det yttre elementet, som alltid syns för skärmläsare. Då läses texten upp när rutan visas. -->
-    <div class="message-area" role="status">
-      <div id="message" class="message" hidden>
-        <p id="message-text"></p>
-        <button type="button" id="message-close">Stäng</button>
+    <!-- Ligger kvar överst när man rullar. Kolumnlänkarna visas bara när kolumnerna är staplade. -->
+    <div id="top-bar" class="top-bar">
+      <nav id="column-nav" class="column-nav" aria-label="Kolumner"></nav>
+      <!-- role="status" ligger på ett element som aldrig döljs. Då läser skärmläsare upp texten när rutan visas. -->
+      <div role="status">
+        <div id="message" class="message warning" hidden>
+          <p id="message-text"></p>
+          <button type="button" id="message-close">Stäng</button>
+        </div>
       </div>
     </div>
 
     <main id="board" class="board"></main>
 
-    <div class="message-area undo-area" role="status">
-      <div id="undo" class="message" hidden>
-        <p id="undo-text"></p>
+    <div class="notice-area" role="status">
+      <div id="notice" class="message" hidden>
+        <p id="notice-text"></p>
         <div class="message-actions">
           <button type="button" id="undo-button">Ångra</button>
-          <button type="button" id="undo-close">Stäng</button>
+          <button type="button" id="notice-close">Stäng</button>
         </div>
       </div>
     </div>
@@ -82,8 +86,8 @@
       <form method="dialog">
         <p id="confirm-text"></p>
         <div class="form-actions">
-          <button value="no">Avbryt</button>
-          <button value="yes" id="confirm-yes" class="primary"></button>
+          <button value="no" id="confirm-no"></button>
+          <button value="yes" id="confirm-yes" class="danger"></button>
         </div>
       </form>
     </dialog>

@@ -23,10 +23,28 @@ export function renderBoard(container, applications, handlers) {
   container.replaceChildren(...columns);
 }
 
+// Länkar till kolumnerna, för mobil där de ligger under varandra.
+export function renderColumnNav(container, applications) {
+  const links = STATUSES.map((status) => {
+    const count = applications.filter((application) => application.status === status).length;
+    const link = createElement("a", "", `${STATUS_LABELS[status]} `);
+    link.href = `#column-${status}`;
+    link.append(createElement("strong", "", count));
+    return link;
+  });
+  container.replaceChildren(...links);
+}
+
 // Tavlan ritas om vid varje ändring, så fokus måste sättas på det nya kortet.
 export function focusCard(container, id) {
   const card = [...container.querySelectorAll(".card")].find((item) => item.dataset.id === id);
-  card?.querySelector("summary").focus();
+  if (!card) return;
+  card.querySelector("summary").focus({ preventScroll: true });
+  card.scrollIntoView({ block: "nearest" }); // visa hela kortet, inte bara knappen
+}
+
+export function focusColumn(container, status) {
+  container.querySelector(`#column-${status}`).focus();
 }
 
 // Stänger den öppna flyttmenyn om target, det man klickade på, ligger utanför den.
@@ -50,6 +68,7 @@ function createColumn(status, applications, handlers) {
 
   const heading = createElement("h2", "", `${STATUS_LABELS[status]} (${applications.length})`);
   heading.id = `column-${status}`;
+  heading.tabIndex = -1; // gör att rubriken kan få fokus från koden, men inte med Tab
   column.setAttribute("aria-labelledby", heading.id);
   column.append(heading);
 
@@ -95,13 +114,18 @@ function createCard(application, handlers) {
 
   card.append(createElement("h3", "", application.company));
   card.append(createElement("p", "role", application.role));
-  if (application.url) card.append(createLink(application.url));
-  if (application.date) card.append(createElement("p", "date", application.date));
+
+  if (application.date || application.url) {
+    const details = createElement("div", "card-details");
+    if (application.date) details.append(createElement("p", "date", `Sökt ${application.date}`));
+    if (application.url) details.append(createLink(application.url));
+    card.append(details);
+  }
   if (application.notes) card.append(createElement("p", "notes", application.notes));
-  card.append(createMoveMenu(application, handlers.onMove));
 
   const actions = createElement("div", "card-actions");
   actions.append(
+    createMoveMenu(application, handlers.onMove),
     createCardButton("Ändra", application, () => handlers.onEdit(application.id)),
     createCardButton("Ta bort", application, () => handlers.onRemove(application.id))
   );
@@ -137,11 +161,14 @@ function createMoveMenu(application, onMove) {
   }
 
   menu.append(summary, options);
+  menu.addEventListener("toggle", () => {
+    if (menu.open) options.scrollIntoView({ block: "nearest" });
+  });
   return menu;
 }
 
 function createCardButton(label, application, onClick) {
-  const button = createElement("button", "", label);
+  const button = createElement("button", "quiet", label);
   button.type = "button";
   // Skärmläsare behöver höra vilket kort knappen hör till.
   button.setAttribute("aria-label", `${label}, ${application.company}`);
