@@ -226,6 +226,20 @@ h1 {
   margin: var(--space-l) auto 0;
 }
 
+/* Ligger ovanpå sidan, så att inget hoppar när påminnelsen försvinner av sig själv. */
+.reminder-area {
+  position: fixed;
+  top: var(--space-s);
+  right: 0;
+  left: 0;
+  z-index: 3;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--space-m));
+  margin-inline: auto;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgb(29 43 42 / 18%);
+}
+
 .message {
   display: flex;
   align-items: center;
@@ -236,6 +250,10 @@ h1 {
   border-radius: var(--radius);
   background: var(--color-accent-light);
   animation: enter 200ms var(--ease-out);
+}
+
+.reminder-area .message {
+  padding-block: var(--space-s);
 }
 
 .message.warning {

@@ -4,9 +4,11 @@ import {
   addApplication,
   load,
   moveApplication,
+  needsExportReminder,
   parse,
   removeApplication,
   save,
+  saveExportDate,
   updateApplication,
   validate,
 } from "../js/store.js";
@@ -117,4 +119,23 @@ test("misslyckad backup rapporteras och originalet är orört", () => {
   storage.setItem = () => { throw new Error("full"); };
   assert.deepEqual(load(storage), { applications: [], problem: "backup-failed" });
   assert.equal(storage.data.jobbjakt, "{trasig");
+});
+
+test("påminnelsen kommer två veckor efter senaste exporten", () => {
+  const storage = fakeStorage();
+  const list = add([]);
+  const daysLater = (days) => new Date(2026, 11, 19 + days, 10, 0);
+
+  // Utan export räknas tiden från det äldsta kortet.
+  assert.equal(needsExportReminder(list, storage, daysLater(13)), false);
+  assert.equal(needsExportReminder(list, storage, daysLater(14)), true);
+
+  saveExportDate(storage, daysLater(14));
+  assert.equal(needsExportReminder(list, storage, daysLater(27)), false);
+  assert.equal(needsExportReminder(list, storage, daysLater(28)), true);
+});
+test("ingen påminnelse för tom tavla eller blockerad lagring", () => {
+  assert.equal(needsExportReminder([], fakeStorage(), now), false);
+  assert.equal(needsExportReminder(add([]), brokenStorage, new Date(2027, 5, 1)), false);
+  saveExportDate(brokenStorage, now); // ska inte krascha
 });

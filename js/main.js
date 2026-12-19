@@ -15,9 +15,11 @@ import {
   addApplication,
   load,
   moveApplication,
+  needsExportReminder,
   parse,
   removeApplication,
   save,
+  saveExportDate,
   serialize,
   toDateString,
   updateApplication,
@@ -34,6 +36,7 @@ const messageText = document.querySelector("#message-text");
 const notice = document.querySelector("#notice");
 const noticeText = document.querySelector("#notice-text");
 const undoButton = document.querySelector("#undo-button");
+const reminder = document.querySelector("#reminder");
 const dialog = document.querySelector("#form-dialog");
 const form = document.querySelector("#form");
 const formTitle = document.querySelector("#form-title");
@@ -42,6 +45,8 @@ const confirmDialog = document.querySelector("#confirm-dialog");
 const confirmText = document.querySelector("#confirm-text");
 const confirmNo = document.querySelector("#confirm-no");
 const confirmYes = document.querySelector("#confirm-yes");
+
+const REMINDER_TIME = 15_000; // millisekunder
 
 let storage = getStorage();
 let applications = [];
@@ -69,6 +74,8 @@ function start() {
   });
   undoButton.addEventListener("click", undoChange);
   document.querySelector("#notice-close").addEventListener("click", hideNotice);
+  document.querySelector("#reminder-export").addEventListener("click", exportApplications);
+  document.querySelector("#reminder-close").addEventListener("click", hideReminder);
   window.addEventListener("resize", keepFocusVisible);
   document.querySelector("#export-button").addEventListener("click", exportApplications);
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
@@ -90,6 +97,7 @@ function start() {
   }
 
   loadApplications();
+  if (needsExportReminder(applications, storage)) showReminder();
 }
 
 // Webbläsaren kan blockera localStorage helt. Då fungerar tavlan ändå, men ingenting sparas.
@@ -282,6 +290,24 @@ function exportApplications() {
   link.click();
   // Vänta lite, så att nedladdningen hinner starta innan adressen slutar fungera.
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+
+  saveExportDate(storage);
+  hideReminder();
+}
+
+function showReminder() {
+  reminder.hidden = false;
+  setTimeout(hideUnusedReminder, REMINDER_TIME);
+}
+
+// Rutan ska inte försvinna precis när man är på väg att klicka i den.
+function hideUnusedReminder() {
+  if (reminder.matches(":hover, :focus-within")) setTimeout(hideUnusedReminder, 1000);
+  else hideReminder();
+}
+
+function hideReminder() {
+  reminder.hidden = true;
 }
 
 async function importApplications() {
@@ -308,6 +334,8 @@ async function importApplications() {
 
   const before = applications;
   const saved = commit(imported);
+  saveExportDate(storage); // ansökningarna finns ju redan i filen
+  hideReminder();
   if (saved) showNotice(`Importen är klar. Antal ansökningar: ${imported.length}.`, before);
 }
 

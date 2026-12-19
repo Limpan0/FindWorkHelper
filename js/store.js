@@ -5,7 +5,9 @@ export const STATUSES = ["todo", "applied", "interview", "closed"];
 // Nycklarna har kvar projektets första namn. Byts de hittar tavlan inte redan sparade ansökningar.
 export const STORAGE_KEY = "jobbjakt";
 export const BACKUP_KEY = "jobbjakt-backup";
+export const EXPORT_KEY = "jobbjakt-exported";
 const DATA_VERSION = 1;
+const REMIND_AFTER_DAYS = 14;
 
 // Returnerar ett felmeddelande per ogiltigt fält. Ett tomt objekt betyder att allt är giltigt.
 export function validate(fields) {
@@ -115,6 +117,31 @@ export function save(applications, storage) {
   } catch {
     return false;
   }
+}
+
+// Sparar när den senaste exporten gjordes. Går det inte kommer bara påminnelsen tidigare än den behöver.
+export function saveExportDate(storage, now = new Date()) {
+  try {
+    storage.setItem(EXPORT_KEY, now.toISOString());
+  } catch {
+    // Användaren får redan en varning när ansökningarna inte går att spara.
+  }
+}
+
+// Har man aldrig exporterat räknas tiden från den äldsta ansökan.
+export function needsExportReminder(applications, storage, now = new Date()) {
+  if (applications.length === 0) return false;
+
+  let exportedAt;
+  try {
+    exportedAt = Date.parse(storage.getItem(EXPORT_KEY)); // NaN om inget är sparat
+  } catch {
+    return false;
+  }
+  const times = applications.flatMap(({ history }) => history.map((entry) => Date.parse(entry.at)));
+  const since = exportedAt || Math.min(...times);
+  const days = (now - since) / (24 * 60 * 60 * 1000);
+  return days >= REMIND_AFTER_DAYS;
 }
 
 // Dagens datum som ÅÅÅÅ-MM-DD i lokal tid. toISOString() ger UTC och kan bli fel dag nära midnatt.
