@@ -1,4 +1,4 @@
-# Jobbjakt version 1: design
+# FindWorkHelper version 1: design
 
 Punkter märkta **(förslag)** är Claudes val, inte uttalade önskemål.
 
@@ -44,7 +44,7 @@ En kanban-tavla där David håller koll på sina jobbansökningar. Den ska vara 
 ## Filer
 
 ```
-jobbjakt/
+FindWorkHelper/
 ├── index.html
 ├── package.json        // bara "type": "module" och testkommandot
 ├── css/style.css
@@ -74,12 +74,12 @@ jobbjakt/
 
 `history` får en ny rad vid varje statusbyte. Den visas inte i version 1, men behövs för "tid till svar" i version 2 och går inte att återskapa i efterhand.
 
-I `localStorage` och i exportfilen sparas `{ version: 1, applications: [...] }` under nyckeln `jobbjakt`.
+I `localStorage` och i exportfilen sparas `{ version: 1, applications: [...] }` under nyckeln `jobbjakt`. Nyckeln har kvar projektets första namn, så att redan sparade ansökningar hittas.
 
 ## Beteende
 
 ```
-Jobbjakt                     [+ Ny ansökan] [Exportera] [Importera]
+FindWorkHelper                     [+ Ny ansökan] [Exportera] [Importera]
 
 Att söka (1)    Skickad (1)     Intervju (0)     Avslutad (0)
 ┌────────────┐  ┌────────────┐
@@ -96,7 +96,7 @@ Att söka (1)    Skickad (1)     Intervju (0)     Avslutad (0)
 - **Ordning:** senast flyttade eller tillagda kortet överst.
 - **Drag-and-drop:** kolumnen markeras när ett kort hålls över den. Släpp utanför eller i samma kolumn ändrar ingenting.
 - **Ta bort** kräver bekräftelse.
-- **Export** laddar ner `jobbjakt-ÅÅÅÅ-MM-DD.json`.
+- **Export** laddar ner `findworkhelper-ÅÅÅÅ-MM-DD.json`.
 - **Import** ersätter all data efter en bekräftelse som visar antal kort före och efter.
 - **Fokus** återställs till kortet efter flytt med menyn, eftersom tavlan ritas om.
 - **Utseende:** ljust, lugnt, en accentfärg och systemtypsnitt. Fyra kolumner på bred skärm, staplade på mobil.

@@ -11,7 +11,7 @@ const STATUS_LABELS = {
 };
 
 // En egen typ gör att kolumnerna bara reagerar på kort, inte på filer eller text som dras in.
-const CARD_TYPE = "application/x-jobbjakt-id";
+const CARD_TYPE = "application/x-findworkhelper-id";
 
 // handlers = { onMove(id, status), onEdit(id), onRemove(id) }
 export function renderBoard(container, applications, handlers) {

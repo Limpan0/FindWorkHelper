@@ -1,4 +1,4 @@
-# Jobbjakt version 1 Implementation Plan
+# FindWorkHelper version 1 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** HTML, CSS, JavaScript (ES-moduler), `node --test`.
 
-**Spec:** `docs/superpowers/specs/2026-12-19-jobbjakt-v1-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-19-findworkhelper-v1-design.md`
 
 ## Global Constraints
 
@@ -242,7 +242,7 @@ test("parse avvisar ogiltiga filer", () => {
 
 - [ ] **Step 1: Implementera i `js/board.js`**
 
-Korten är `draggable`, länkar i korten är `draggable="false"`. Id:t skickas med den egna typen `application/x-jobbjakt-id`, och kolumnerna reagerar bara på den typen. Markeringsklassen `drag-over` tas bort i `dragleave` först när `relatedTarget` ligger utanför kolumnen, annars blinkar den.
+Korten är `draggable`, länkar i korten är `draggable="false"`. Id:t skickas med den egna typen `application/x-findworkhelper-id`, och kolumnerna reagerar bara på den typen. Markeringsklassen `drag-over` tas bort i `dragleave` först när `relatedTarget` ligger utanför kolumnen, annars blinkar den.
 
 - [ ] **Step 2: Webbläsare.** Prova och bekräfta:
   - Kort till annan kolumn flyttas, hamnar överst och finns kvar efter omladdning.
@@ -258,7 +258,7 @@ Korten är `draggable`, länkar i korten är `draggable="false"`. Id:t skickas m
 **Interfaces:**
 - Consumes: `serialize`, `parse`, `load`, `STORAGE_KEY`, `commit`, `showMessage`
 
-- [ ] **Step 1: Implementera export.** `serialize` till en `Blob` som laddas ner som `jobbjakt-ÅÅÅÅ-MM-DD.json` med lokalt datum.
+- [ ] **Step 1: Implementera export.** `serialize` till en `Blob` som laddas ner som `findworkhelper-ÅÅÅÅ-MM-DD.json` med lokalt datum.
 - [ ] **Step 2: Implementera import.** Dolt filfält, `parse`, sedan `confirm()` med antal kort före och efter, sedan `commit`. Filfältet nollställs efteråt så att samma fil kan väljas igen. Om `parse` kastar visas ett meddelande.
 - [ ] **Step 3: Implementera `storage`-händelsen.** Reagera när `key` är `STORAGE_KEY` eller `null`: läs in med `load` och rita om. En öppen dialog lämnas orörd. Om kortet som redigeras inte längre finns vid Spara visas ett meddelande i dialogen och texten är kvar.
 - [ ] **Step 4: Webbläsare.** Prova och bekräfta:

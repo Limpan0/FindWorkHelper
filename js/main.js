@@ -176,7 +176,7 @@ function exportApplications() {
   const file = new Blob([serialize(applications)], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = `jobbjakt-${toDateString(new Date())}.json`;
+  link.download = `findworkhelper-${toDateString(new Date())}.json`;
   link.click();
   // Vänta lite, så att nedladdningen hinner starta innan adressen slutar fungera.
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -190,7 +190,7 @@ async function importApplications() {
   try {
     imported = parse(await file.text());
   } catch {
-    showMessage("Filen gick inte att importera. Välj en fil som är exporterad från Jobbjakt. Dina ansökningar är oförändrade.");
+    showMessage("Filen gick inte att importera. Välj en fil som är exporterad från FindWorkHelper. Dina ansökningar är oförändrade.");
     return;
   } finally {
     importFile.value = ""; // så att samma fil går att välja igen

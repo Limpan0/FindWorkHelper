@@ -2,6 +2,7 @@
 // Funktionerna ändrar aldrig listan de får in, utan returnerar en ny.
 
 export const STATUSES = ["todo", "applied", "interview", "closed"];
+// Nycklarna har kvar projektets första namn. Byts de hittar tavlan inte redan sparade ansökningar.
 export const STORAGE_KEY = "jobbjakt";
 export const BACKUP_KEY = "jobbjakt-backup";
 const DATA_VERSION = 1;
