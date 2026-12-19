@@ -1,7 +1,7 @@
 // Kopplar ihop datan (store.js) med tavlan (board.js).
 // Varje ändring går samma väg: ändra datan, spara, rita om.
 
-import { closeMoveMenu, focusCard, renderBoard } from "./board.js";
+import { STATUS_LABELS, closeMoveMenu, focusCard, renderBoard } from "./board.js";
 import {
   STORAGE_KEY,
   addApplication,
@@ -21,6 +21,8 @@ const newButton = document.querySelector("#new-button");
 const importFile = document.querySelector("#import-file");
 const message = document.querySelector("#message");
 const messageText = document.querySelector("#message-text");
+const undoBox = document.querySelector("#undo");
+const undoText = document.querySelector("#undo-text");
 const dialog = document.querySelector("#form-dialog");
 const form = document.querySelector("#form");
 const formTitle = document.querySelector("#form-title");
@@ -31,6 +33,7 @@ const confirmYes = document.querySelector("#confirm-yes");
 
 let storage = getStorage();
 let applications = [];
+let lastMove = null; // { id, before }: senaste flytten och listan som den såg ut innan
 let editingId = null; // null betyder att formuläret skapar en ny ansökan
 
 start();
@@ -42,7 +45,11 @@ function start() {
   document.querySelector("#close-button").addEventListener("click", () => dialog.close());
   document.querySelector("#message-close").addEventListener("click", () => {
     message.hidden = true;
+    keepFocusVisible();
   });
+  document.querySelector("#undo-button").addEventListener("click", undoMove);
+  document.querySelector("#undo-close").addEventListener("click", hideUndo);
+  window.addEventListener("resize", keepFocusVisible);
   document.querySelector("#export-button").addEventListener("click", exportApplications);
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
   importFile.addEventListener("change", importApplications);
@@ -77,6 +84,7 @@ function getStorage() {
 function loadApplications() {
   const result = load(storage);
   applications = result.applications;
+  hideUndo();
   render();
 
   if (result.problem === "corrupt") {
@@ -98,22 +106,54 @@ function loadApplications() {
 }
 
 function render() {
-  renderBoard(board, applications, { onMove: moveCard, onEdit: openForm, onRemove: removeCard });
+  renderBoard(board, applications, { onAdd: () => openForm(), onMove: moveCard, onEdit: openForm, onRemove: removeCard });
 }
 
-// Alla ändringar av datan går genom den här funktionen.
+// Alla ändringar av datan går genom den här funktionen. Returnerar om det gick att spara.
 function commit(nextApplications) {
   applications = nextApplications;
+  hideUndo();
   const saved = save(applications, storage);
   render();
   if (!saved) {
     showMessage("Ändringen kunde inte sparas. Exportera dina ansökningar så att du inte förlorar dem.");
   }
+  return saved;
 }
 
 function moveCard(id, status) {
-  commit(moveApplication(applications, id, status));
+  const before = applications;
+  const after = moveApplication(before, id, status);
+  if (after === before) return; // kortet släpptes i samma kolumn
+
+  const saved = commit(after);
+  if (saved) showUndo(id, before);
   focusCard(board, id);
+}
+
+// Hela listan från före flytten läggs tillbaka, så att även plats, datum och historik återställs.
+// Det är säkert eftersom varje annan ändring tar bort möjligheten att ångra.
+function undoMove() {
+  const { id, before } = lastMove;
+  commit(before);
+  focusCard(board, id);
+}
+
+function showUndo(id, before) {
+  lastMove = { id, before };
+  const { company, status, date } = findApplication(id);
+  const oldDate = before.find((application) => application.id === id).date;
+
+  undoText.textContent = `${company} flyttad till ${STATUS_LABELS[status]}.`;
+  if (date !== oldDate) undoText.textContent += ` Datum satt till ${date}.`;
+  undoBox.hidden = false;
+  keepFocusVisible();
+}
+
+function hideUndo() {
+  lastMove = null;
+  undoBox.hidden = true;
+  keepFocusVisible();
 }
 
 async function removeCard(id) {
@@ -226,8 +266,18 @@ function askUser(question, yesLabel) {
 }
 
 function showMessage(text) {
-  message.hidden = false;
   messageText.textContent = text;
+  message.hidden = false;
+  keepFocusVisible();
+}
+
+// Rutorna ligger kvar på skärmen när man rullar. scroll-padding säger åt webbläsaren hur mycket
+// plats de tar, så att det man hoppar till med Tab aldrig hamnar bakom dem.
+function keepFocusVisible() {
+  const { style } = document.documentElement;
+  const margin = 24;
+  style.scrollPaddingTop = message.hidden ? "" : `${message.offsetHeight + margin}px`;
+  style.scrollPaddingBottom = undoBox.hidden ? "" : `${undoBox.offsetHeight + margin}px`;
 }
 
 function findApplication(id) {

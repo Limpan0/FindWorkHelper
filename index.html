@@ -18,12 +18,25 @@
       </div>
     </header>
 
-    <div id="message" class="message" hidden>
-      <p id="message-text" role="status"></p>
-      <button type="button" id="message-close">Stäng</button>
+    <!-- role="status" ligger på det yttre elementet, som alltid syns för skärmläsare. Då läses texten upp när rutan visas. -->
+    <div class="message-area" role="status">
+      <div id="message" class="message" hidden>
+        <p id="message-text"></p>
+        <button type="button" id="message-close">Stäng</button>
+      </div>
     </div>
 
     <main id="board" class="board"></main>
+
+    <div class="message-area undo-area" role="status">
+      <div id="undo" class="message" hidden>
+        <p id="undo-text"></p>
+        <div class="message-actions">
+          <button type="button" id="undo-button">Ångra</button>
+          <button type="button" id="undo-close">Stäng</button>
+        </div>
+      </div>
+    </div>
 
     <dialog id="form-dialog" aria-labelledby="form-title">
       <form id="form" novalidate>

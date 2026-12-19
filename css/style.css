@@ -108,10 +108,27 @@ h1 {
   gap: var(--space-s);
 }
 
-.message {
+.message-area {
   position: sticky; /* syns även när man har rullat ner */
   top: var(--space-s);
   z-index: 2;
+}
+
+.undo-area {
+  top: auto;
+  bottom: var(--space-s);
+}
+
+.undo-area .message {
+  margin: var(--space-l) 0 0;
+}
+
+.message-actions {
+  display: flex;
+  gap: var(--space-s);
+}
+
+.message {
   display: flex;
   align-items: center;
   justify-content: space-between;

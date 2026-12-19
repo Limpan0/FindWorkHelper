@@ -3,7 +3,7 @@
 
 import { STATUSES } from "./store.js";
 
-const STATUS_LABELS = {
+export const STATUS_LABELS = {
   todo: "Att söka",
   applied: "Skickad",
   interview: "Intervju",
@@ -13,12 +13,13 @@ const STATUS_LABELS = {
 // En egen typ gör att kolumnerna bara reagerar på kort, inte på filer eller text som dras in.
 const CARD_TYPE = "application/x-findworkhelper-id";
 
-// handlers = { onMove(id, status), onEdit(id), onRemove(id) }
+// handlers = { onAdd(), onMove(id, status), onEdit(id), onRemove(id) }
 export function renderBoard(container, applications, handlers) {
   const columns = STATUSES.map((status) => {
     const inColumn = applications.filter((application) => application.status === status);
     return createColumn(status, inColumn, handlers);
   });
+  if (applications.length === 0) showWelcome(columns[0], handlers.onAdd);
   container.replaceChildren(...columns);
 }
 
@@ -32,6 +33,15 @@ export function focusCard(container, id) {
 export function closeMoveMenu(container, target) {
   const menu = container.querySelector(".move-menu[open]");
   if (menu && !menu.contains(target)) menu.open = false;
+}
+
+// På en helt tom tavla visar första kolumnen hur man börjar.
+function showWelcome(column, onAdd) {
+  const text = "Lägg till ett jobb du vill söka. Allt sparas bara i den här webbläsaren.";
+  const button = createElement("button", "", "Lägg till en ansökan");
+  button.type = "button";
+  button.addEventListener("click", onAdd);
+  column.querySelector(".empty").replaceWith(createElement("p", "", text), button);
 }
 
 function createColumn(status, applications, handlers) {

@@ -8,6 +8,7 @@ En kanban-tavla för att hålla koll på jobbansökningar, från annons till sva
 
 - Spara företag, roll, länk till annonsen, datum och anteckningar
 - Flytta kort genom att dra dem, eller med en meny på mobil och tangentbord
+- Ångra en flytt som blev fel
 - Exportera till en JSON-fil och importera den igen
 
 Ansökningarna sparas i webbläsarens `localStorage`. Det finns ingen server och inget konto, så för att byta dator eller webbläsare exporterar du och importerar på nya stället.
