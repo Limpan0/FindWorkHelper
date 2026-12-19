@@ -10,10 +10,11 @@ En kanban-tavla för att hålla koll på jobbansökningar, från annons till sva
 - Flytta kort genom att dra dem, eller med en meny på mobil och tangentbord
 - Ångra när ett kort har flyttats eller tagits bort av misstag
 - Exportera till en JSON-fil och importera den igen
-- Kort intro första gången man öppnar sidan
-- Få en påminnelse när det var två veckor sedan du exporterade
+- Påminnelse när det har gått två veckor sedan senaste exporten
+- Kort intro vid första besöket
+- Animationer som tonas ner för den som har valt minskad rörelse
 
-Ansökningarna sparas i webbläsarens `localStorage`. Det finns ingen server och inget konto, så för att byta dator eller webbläsare exporterar du och importerar på nya stället.
+Ansökningarna sparas i webbläsarens `localStorage`. Det finns ingen server och inget konto, så för att byta dator eller webbläsare exporterar du och importerar på nya stället. Rensar du webbläsarens data försvinner korten, så exportera då och då.
 
 ## Köra lokalt
 
@@ -45,7 +46,7 @@ Varje ändring går samma väg: uppdatera listan, spara, rita om hela tavlan. De
 ## Att göra
 
 - Sök och filter
-- Påminnelser
+- Påminnelser om att följa upp ansökningar
 - Statistik, bland annat hur lång tid det tar att få svar
 - Mörkt läge
 - Hämta annonser från Arbetsförmedlingens JobSearch-API
