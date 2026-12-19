@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Jobbjakt</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>Jobbjakt</h1>
+      <div class="toolbar">
+        <button type="button" id="new-button" class="primary">+ Ny ansökan</button>
+        <button type="button" id="export-button">Exportera</button>
+        <button type="button" id="import-button">Importera</button>
+        <input type="file" id="import-file" accept=".json,application/json" aria-label="Importfil" hidden>
+      </div>
+    </header>
+
+    <div id="message" class="message" hidden>
+      <p id="message-text" role="status"></p>
+      <button type="button" id="message-close">Stäng</button>
+    </div>
+
+    <main id="board" class="board"></main>
+
+    <dialog id="form-dialog" aria-labelledby="form-title">
+      <form id="form" novalidate>
+        <h2 id="form-title">Ny ansökan</h2>
+        <p id="form-message" class="error" role="alert"></p>
+
+        <label for="company">Företag</label>
+        <input id="company" name="company" required aria-describedby="company-error">
+        <p id="company-error" class="error"></p>
+
+        <label for="role">Roll</label>
+        <input id="role" name="role" required aria-describedby="role-error">
+        <p id="role-error" class="error"></p>
+
+        <label for="url">Länk till annonsen (valfri)</label>
+        <input id="url" name="url" type="url" placeholder="https://" aria-describedby="url-error">
+        <p id="url-error" class="error"></p>
+
+        <label for="date">Ansökningsdatum (valfritt)</label>
+        <input id="date" name="date" type="date" aria-describedby="date-error">
+        <p id="date-error" class="error"></p>
+
+        <label for="notes">Anteckningar (valfritt)</label>
+        <textarea id="notes" name="notes" rows="4"></textarea>
+
+        <label for="status">Kolumn</label>
+        <select id="status" name="status">
+          <option value="todo">Att söka</option>
+          <option value="applied">Skickad</option>
+          <option value="interview">Intervju</option>
+          <option value="closed">Avslutad</option>
+        </select>
+
+        <div class="form-actions">
+          <button type="button" id="cancel-button">Avbryt</button>
+          <button type="submit" class="primary">Spara</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
