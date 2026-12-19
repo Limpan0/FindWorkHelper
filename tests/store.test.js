@@ -2,8 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addApplication,
+  load,
   moveApplication,
+  parse,
   removeApplication,
+  save,
   updateApplication,
   validate,
 } from "../js/store.js";
@@ -66,4 +69,45 @@ test("ändring med statusbyte följer samma regler som flytt", () => {
 test("ta bort tar bara bort rätt kort", () => {
   const list = add(add([]));
   assert.deepEqual(removeApplication(list, list[0].id), [list[1]]);
+});
+
+function fakeStorage(data = {}) {
+  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
+}
+const brokenStorage = {
+  getItem() { throw new Error("blockerad"); },
+  setItem() { throw new Error("full"); },
+};
+
+test("sparad data går att läsa tillbaka", () => {
+  const storage = fakeStorage();
+  const list = add([]);
+  assert.equal(save(list, storage), true);
+  assert.deepEqual(load(storage), { applications: list, problem: null });
+});
+test("tom lagring ger tom tavla utan problem", () => {
+  assert.deepEqual(load(fakeStorage()), { applications: [], problem: null });
+});
+test("skadad data kopieras till backup", () => {
+  const storage = fakeStorage({ jobbjakt: "{trasig" });
+  assert.deepEqual(load(storage), { applications: [], problem: "corrupt" });
+  assert.equal(storage.data["jobbjakt-backup"], "{trasig");
+});
+test("blockerad eller full lagring kraschar inte", () => {
+  assert.deepEqual(load(brokenStorage), { applications: [], problem: "unavailable" });
+  assert.equal(save([], brokenStorage), false);
+});
+test("parse avvisar ogiltiga filer", () => {
+  const [app] = add([]);
+  const file = (...applications) => JSON.stringify({ version: 1, applications });
+  const invalid = [
+    "inte json", "null", "[]", '{"version":1}',
+    JSON.stringify({ version: 2, applications: [] }),
+    file(null), file(app, app),
+    file({ ...app, id: "" }), file({ ...app, company: "" }), file({ ...app, notes: 5 }),
+    file({ ...app, url: "javascript:alert(1)" }), file({ ...app, status: "okänd" }),
+    file({ ...app, history: undefined }), file({ ...app, history: [{ status: "okänd", at: "x" }] }),
+  ];
+  for (const text of invalid) assert.throws(() => parse(text), Error, text);
+  assert.deepEqual(parse(file(app)), [app]);
 });

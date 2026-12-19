@@ -2,6 +2,9 @@
 // Funktionerna ändrar aldrig listan de får in, utan returnerar en ny.
 
 export const STATUSES = ["todo", "applied", "interview", "closed"];
+export const STORAGE_KEY = "jobbjakt";
+export const BACKUP_KEY = "jobbjakt-backup";
+const DATA_VERSION = 1;
 
 // Returnerar ett felmeddelande per ogiltigt fält. Ett tomt objekt betyder att allt är giltigt.
 export function validate(fields) {
@@ -54,6 +57,55 @@ export function removeApplication(applications, id) {
   return applications.filter((application) => application.id !== id);
 }
 
+// Formatet är detsamma i localStorage och i exportfilen. Versionen gör att formatet kan ändras senare.
+export function serialize(applications) {
+  return JSON.stringify({ version: DATA_VERSION, applications }, null, 2);
+}
+
+// Tolkar sparad eller importerad text. Kastar ett fel om något är ogiltigt, så att vi aldrig får in halva datan.
+export function parse(text) {
+  const data = JSON.parse(text);
+  if (data?.version !== DATA_VERSION || !Array.isArray(data.applications)) {
+    throw new Error("Filen har fel format.");
+  }
+  if (!data.applications.every(isValidApplication)) {
+    throw new Error("Filen innehåller en ogiltig ansökan.");
+  }
+  const ids = new Set(data.applications.map((application) => application.id));
+  if (ids.size !== data.applications.length) {
+    throw new Error("Filen innehåller samma ansökan flera gånger.");
+  }
+  return data.applications;
+}
+
+// storage är webbläsarens localStorage. Den skickas in så att testerna kan använda en låtsasvariant.
+export function load(storage) {
+  try {
+    const text = storage.getItem(STORAGE_KEY);
+    if (text === null) return { applications: [], problem: null };
+
+    try {
+      return { applications: parse(text), problem: null };
+    } catch {
+      // Spara undan originalet innan nästa sparning skriver över det.
+      storage.setItem(BACKUP_KEY, text);
+      return { applications: [], problem: "corrupt" };
+    }
+  } catch {
+    return { applications: [], problem: "unavailable" };
+  }
+}
+
+// Returnerar false om det inte gick att spara, till exempel för att lagringen är full eller blockerad.
+export function save(applications, storage) {
+  try {
+    storage.setItem(STORAGE_KEY, serialize(applications));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Dagens datum som ÅÅÅÅ-MM-DD i lokal tid. toISOString() ger UTC och kan bli fel dag nära midnatt.
 export function toDateString(date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -84,4 +136,23 @@ function isWebUrl(text) {
   } catch {
     return false;
   }
+}
+
+function isValidApplication(application) {
+  if (!application) return false;
+
+  const textFields = ["id", "company", "role", "url", "date", "notes"];
+  if (!textFields.every((field) => typeof application[field] === "string")) return false;
+
+  return (
+    application.id !== "" &&
+    STATUSES.includes(application.status) &&
+    Object.keys(validate(application)).length === 0 &&
+    Array.isArray(application.history) &&
+    application.history.every(isValidHistoryEntry)
+  );
+}
+
+function isValidHistoryEntry(entry) {
+  return STATUSES.includes(entry?.status) && !Number.isNaN(Date.parse(entry.at));
 }
