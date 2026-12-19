@@ -1,9 +1,276 @@
+:root {
+  color-scheme: light;
+
+  --color-page: #f2f5f5;
+  --color-surface: #ffffff;
+  --color-text: #1d2b2a;
+  --color-muted: #566563;
+  --color-border: #cbd5d3;
+  --color-accent: #0b6b5d;
+  --color-accent-light: #dceeea;
+  --color-error: #a8261c;
+
+  --space-s: 0.5rem;
+  --space-m: 1rem;
+  --space-l: 1.5rem;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Utan den här regeln skulle display: flex visa element som har attributet hidden. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0 auto;
+  padding: var(--space-m);
+  max-width: 90rem;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Knappar och fält */
+
+button,
+summary,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+summary {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+button:hover,
+summary:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+button.primary:hover {
+  background: #08564b;
+}
+
+/* Sidhuvud och meddelanden */
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-bottom: var(--space-l);
+  padding: var(--space-m);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent-light);
+}
+
+/* Tavlan: staplade kolumner på mobil, fyra i bredd på stor skärm */
+
 .board {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
+  gap: var(--space-l) var(--space-m);
+}
+
+@media (min-width: 900px) {
+  .board {
+    /* minmax(0, ...) hindrar långa ord från att göra en kolumn bredare än de andra. */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .column {
+    min-height: 60vh;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding: var(--space-s);
+  border-radius: var(--radius);
 }
 
 .column.drag-over {
-  outline: 2px dashed;
+  outline: 2px dashed var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.column h2 {
+  font-size: 1rem;
+}
+
+.empty {
+  color: var(--color-muted);
+}
+
+/* Kort */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: var(--space-m);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: grab;
+}
+
+.card h3,
+.card p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.card h3 {
+  font-size: 1.05rem;
+}
+
+.card .date {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.card .notes {
+  font-size: 0.9rem;
+  white-space: pre-line; /* behåller radbrytningar från anteckningsfältet */
+}
+
+.card-actions {
+  margin-top: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.move-menu {
+  position: relative;
+  margin-top: var(--space-s);
+}
+
+.move-options {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  display: grid;
+  gap: 0.25rem;
+  padding: var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px rgb(29 43 42 / 15%);
+}
+
+/* Formulär */
+
+dialog {
+  width: min(30rem, calc(100vw - 2 * var(--space-m)));
+  padding: var(--space-l);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(29 43 42 / 45%);
+}
+
+form {
+  display: grid;
+}
+
+form h2 {
+  font-size: 1.25rem;
+}
+
+form label {
+  margin-top: var(--space-m);
+  font-weight: 600;
+}
+
+form input,
+form select,
+form textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #7b8a88;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+form textarea {
+  resize: vertical;
+}
+
+form [aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-s);
+  margin-top: var(--space-l);
 }
