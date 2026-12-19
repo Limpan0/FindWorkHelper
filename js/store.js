@@ -80,19 +80,29 @@ export function parse(text) {
 
 // storage är webbläsarens localStorage. Den skickas in så att testerna kan använda en låtsasvariant.
 export function load(storage) {
+  let text;
   try {
-    const text = storage.getItem(STORAGE_KEY);
-    if (text === null) return { applications: [], problem: null };
-
-    try {
-      return { applications: parse(text), problem: null };
-    } catch {
-      // Spara undan originalet innan nästa sparning skriver över det.
-      storage.setItem(BACKUP_KEY, text);
-      return { applications: [], problem: "corrupt" };
-    }
+    text = storage.getItem(STORAGE_KEY);
   } catch {
     return { applications: [], problem: "unavailable" };
+  }
+  if (text === null) return { applications: [], problem: null };
+
+  try {
+    return { applications: parse(text), problem: null };
+  } catch {
+    const problem = backUp(text, storage) ? "corrupt" : "backup-failed";
+    return { applications: [], problem };
+  }
+}
+
+// Sparar undan oläsbar data innan nästa sparning skriver över den.
+function backUp(text, storage) {
+  try {
+    storage.setItem(BACKUP_KEY, text);
+    return true;
+  } catch {
+    return false;
   }
 }
 

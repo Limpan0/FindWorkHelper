@@ -111,3 +111,10 @@ test("parse avvisar ogiltiga filer", () => {
   for (const text of invalid) assert.throws(() => parse(text), Error, text);
   assert.deepEqual(parse(file(app)), [app]);
 });
+
+test("misslyckad backup rapporteras och originalet är orört", () => {
+  const storage = fakeStorage({ jobbjakt: "{trasig" });
+  storage.setItem = () => { throw new Error("full"); };
+  assert.deepEqual(load(storage), { applications: [], problem: "backup-failed" });
+  assert.equal(storage.data.jobbjakt, "{trasig");
+});

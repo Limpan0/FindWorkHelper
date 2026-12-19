@@ -25,8 +25,11 @@ const dialog = document.querySelector("#form-dialog");
 const form = document.querySelector("#form");
 const formTitle = document.querySelector("#form-title");
 const formMessage = document.querySelector("#form-message");
+const confirmDialog = document.querySelector("#confirm-dialog");
+const confirmText = document.querySelector("#confirm-text");
+const confirmYes = document.querySelector("#confirm-yes");
 
-const storage = getStorage();
+let storage = getStorage();
 let applications = [];
 let editingId = null; // null betyder att formuläret skapar en ny ansökan
 
@@ -48,6 +51,13 @@ function start() {
     if (event.key === STORAGE_KEY || event.key === null) loadApplications();
   });
 
+  // Utan det här kan webbläsaren öppna en fil som släpps på sidan, i stället för tavlan.
+  for (const eventName of ["dragover", "drop"]) {
+    window.addEventListener(eventName, (event) => {
+      if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+    });
+  }
+
   loadApplications();
 }
 
@@ -68,6 +78,12 @@ function loadApplications() {
   if (result.problem === "corrupt") {
     showMessage(
       "Dina sparade ansökningar gick inte att läsa, så tavlan är tom. Originalet finns kvar i webbläsarens lagring under namnet jobbjakt-backup."
+    );
+  }
+  if (result.problem === "backup-failed") {
+    storage = null; // stoppar all sparning, så att originalet inte skrivs över
+    showMessage(
+      "Dina sparade ansökningar gick inte att läsa, och det fanns inte plats för en säkerhetskopia. Originalet lämnas orört, så inget nytt sparas. Exportera det du lägger till."
     );
   }
   if (result.problem === "unavailable") {
@@ -96,9 +112,9 @@ function moveCard(id, status) {
   focusCard(board, id);
 }
 
-function removeCard(id) {
+async function removeCard(id) {
   const { company, role } = findApplication(id);
-  if (!confirm(`Ta bort ansökan till ${company} (${role})?`)) return;
+  if (!(await askUser(`Ta bort ansökan till ${company} (${role})?`, "Ta bort"))) return;
   commit(removeApplication(applications, id));
   newButton.focus();
 }
@@ -180,8 +196,29 @@ async function importApplications() {
     importFile.value = ""; // så att samma fil går att välja igen
   }
 
-  const question = `Antal ansökningar nu: ${applications.length}. Efter importen: ${imported.length}. Allt på tavlan ersätts. Vill du fortsätta?`;
-  if (confirm(question)) commit(imported);
+  // Fråga igen om antalet ändrades i ett annat fönster medan frågan visades.
+  let count;
+  do {
+    count = applications.length;
+    const question = `Antal ansökningar nu: ${count}. Efter importen: ${imported.length}. Allt på tavlan ersätts. Vill du fortsätta?`;
+    if (!(await askUser(question, "Ersätt allt"))) return;
+  } while (applications.length !== count);
+
+  commit(imported);
+}
+
+// Visar en fråga och väntar på svaret. Webbläsarens confirm() pausar hela sidan, och då missar
+// tavlan ändringar från andra fönster och kan skriva över dem. En <dialog> pausar ingenting.
+function askUser(question, yesLabel) {
+  confirmText.textContent = question;
+  confirmYes.textContent = yesLabel;
+  confirmDialog.returnValue = ""; // Escape lämnar värdet tomt, vilket räknas som nej
+  confirmDialog.showModal();
+
+  return new Promise((resolve) => {
+    const answer = () => resolve(confirmDialog.returnValue === "yes");
+    confirmDialog.addEventListener("close", answer, { once: true });
+  });
 }
 
 function showMessage(text) {
