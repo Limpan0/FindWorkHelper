@@ -28,6 +28,12 @@ export function focusCard(container, id) {
   card?.querySelector("summary").focus();
 }
 
+// Stänger den öppna flyttmenyn om target, det man klickade på, ligger utanför den.
+export function closeMoveMenu(container, target) {
+  const menu = container.querySelector(".move-menu[open]");
+  if (menu && !menu.contains(target)) menu.open = false;
+}
+
 function createColumn(status, applications, handlers) {
   const column = createElement("section", "column");
   column.dataset.status = status;

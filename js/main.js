@@ -1,7 +1,7 @@
 // Kopplar ihop datan (store.js) med tavlan (board.js).
 // Varje ändring går samma väg: ändra datan, spara, rita om.
 
-import { focusCard, renderBoard } from "./board.js";
+import { closeMoveMenu, focusCard, renderBoard } from "./board.js";
 import {
   STORAGE_KEY,
   addApplication,
@@ -45,6 +45,9 @@ function start() {
   document.querySelector("#export-button").addEventListener("click", exportApplications);
   document.querySelector("#import-button").addEventListener("click", () => importFile.click());
   importFile.addEventListener("change", importApplications);
+
+  // pointerup gäller både mus och pekskärm, men kommer inte när man rullar sidan med fingret.
+  document.addEventListener("pointerup", (event) => closeMoveMenu(board, event.target));
 
   // Händelsen kommer bara när en annan flik har ändrat lagringen. key är null om allt rensades.
   window.addEventListener("storage", (event) => {
