@@ -10,6 +10,9 @@ const STATUS_LABELS = {
   closed: "Avslutad",
 };
 
+// En egen typ gör att kolumnerna bara reagerar på kort, inte på filer eller text som dras in.
+const CARD_TYPE = "application/x-jobbjakt-id";
+
 // handlers = { onMove(id, status), onEdit(id), onRemove(id) }
 export function renderBoard(container, applications, handlers) {
   const columns = STATUSES.map((status) => {
@@ -38,13 +41,41 @@ function createColumn(status, applications, handlers) {
     column.append(createElement("p", "empty", "Inga ansökningar"));
   }
   column.append(...applications.map((application) => createCard(application, handlers)));
+  acceptDroppedCards(column, handlers.onMove);
 
   return column;
+}
+
+function acceptDroppedCards(column, onMove) {
+  const isCard = (event) => event.dataTransfer.types.includes(CARD_TYPE);
+
+  column.addEventListener("dragover", (event) => {
+    if (!isCard(event)) return;
+    event.preventDefault(); // utan det här tillåter webbläsaren inte att kortet släpps
+    column.classList.add("drag-over");
+  });
+
+  column.addEventListener("dragleave", (event) => {
+    // dragleave kommer också när pekaren går över något inuti kolumnen. Då ska markeringen vara kvar.
+    if (!column.contains(event.relatedTarget)) column.classList.remove("drag-over");
+  });
+
+  column.addEventListener("drop", (event) => {
+    if (!isCard(event)) return;
+    event.preventDefault();
+    column.classList.remove("drag-over");
+    onMove(event.dataTransfer.getData(CARD_TYPE), column.dataset.status);
+  });
 }
 
 function createCard(application, handlers) {
   const card = createElement("article", "card");
   card.dataset.id = application.id;
+  card.draggable = true;
+  card.addEventListener("dragstart", (event) => {
+    event.dataTransfer.setData(CARD_TYPE, application.id);
+    event.dataTransfer.effectAllowed = "move";
+  });
 
   card.append(createElement("h3", "", application.company));
   card.append(createElement("p", "role", application.role));
@@ -68,6 +99,7 @@ function createLink(url) {
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
+  link.draggable = false; // annars dras länken i stället för kortet
   return link;
 }
 
