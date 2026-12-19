@@ -1,0 +1,87 @@
+// All logik för ansökningarna. Filen rör aldrig sidan (DOM), så den går att testa i Node.
+// Funktionerna ändrar aldrig listan de får in, utan returnerar en ny.
+
+export const STATUSES = ["todo", "applied", "interview", "closed"];
+
+// Returnerar ett felmeddelande per ogiltigt fält. Ett tomt objekt betyder att allt är giltigt.
+export function validate(fields) {
+  const errors = {};
+
+  if (!fields.company.trim()) errors.company = "Fyll i företag.";
+  if (!fields.role.trim()) errors.role = "Fyll i roll.";
+  if (fields.url.trim() && !isWebUrl(fields.url.trim())) {
+    errors.url = "Länken måste börja med http:// eller https://.";
+  }
+  if (fields.date && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) {
+    errors.date = "Datumet måste skrivas som ÅÅÅÅ-MM-DD.";
+  }
+
+  return errors;
+}
+
+export function addApplication(applications, fields, now = new Date()) {
+  const application = {
+    id: crypto.randomUUID(),
+    ...cleanFields(fields),
+    status: fields.status,
+    history: [{ status: fields.status, at: now.toISOString() }],
+  };
+  return [withAppliedDate(application, now), ...applications];
+}
+
+export function updateApplication(applications, id, fields, now = new Date()) {
+  const updated = applications.map((application) =>
+    application.id === id ? { ...application, ...cleanFields(fields) } : application
+  );
+  // Statusen byts av moveApplication, så att reglerna för en flytt bara finns på ett ställe.
+  return moveApplication(updated, id, fields.status, now);
+}
+
+export function moveApplication(applications, id, status, now = new Date()) {
+  const application = applications.find((item) => item.id === id);
+  if (!application || application.status === status) return applications;
+
+  const moved = {
+    ...application,
+    status,
+    history: [...application.history, { status, at: now.toISOString() }],
+  };
+  // Det flyttade kortet läggs först, eftersom listans ordning är ordningen på tavlan.
+  return [withAppliedDate(moved, now), ...removeApplication(applications, id)];
+}
+
+export function removeApplication(applications, id) {
+  return applications.filter((application) => application.id !== id);
+}
+
+// Dagens datum som ÅÅÅÅ-MM-DD i lokal tid. toISOString() ger UTC och kan bli fel dag nära midnatt.
+export function toDateString(date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function cleanFields(fields) {
+  return {
+    company: fields.company.trim(),
+    role: fields.role.trim(),
+    url: fields.url.trim(),
+    date: fields.date,
+    notes: fields.notes.trim(),
+  };
+}
+
+// En skickad ansökan utan datum får dagens datum.
+function withAppliedDate(application, now) {
+  if (application.status !== "applied" || application.date) return application;
+  return { ...application, date: toDateString(now) };
+}
+
+function isWebUrl(text) {
+  try {
+    const { protocol } = new URL(text);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
